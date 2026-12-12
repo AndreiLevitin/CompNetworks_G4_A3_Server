@@ -4,8 +4,83 @@
 #include <unistd.h>
 #include <sys/socket.h>
 #include <netinet/in.h>
+#include <string>
+#include <algorithm>
+#include <cerrno>
 
 using namespace std;
+
+const size_t MAX_MESSAGE_SIZE = 1024 * 1024;
+
+bool receiveMessage(int ConnectionSocket, string& message)
+{
+    string lengthPrefix;
+    char character;
+
+    // Receive the length prefix
+    while (true)
+    {
+        ssize_t bytes = recv(ConnectionSocket,
+                             &character, 1, 0);
+
+        if (bytes < 0 && errno == EINTR)
+            continue;
+
+        if (bytes <= 0)
+            return false;
+
+        // Colon marks the end of the length prefix
+        if (character == ':')
+            break;
+
+        // Only allow numbers in the length prefix
+        if (character < '0' || character > '9')
+            return false;
+
+        lengthPrefix += character;
+
+        // Prevent excessively long length prefixes
+        if (lengthPrefix.size() > 7)
+            return false;
+    }
+
+    if (lengthPrefix.empty())
+        return false;
+
+    // Convert the length from string to number
+    size_t messageLength = stoul(lengthPrefix);
+
+    // Validate the message size
+    if (messageLength == 0 ||
+        messageLength > MAX_MESSAGE_SIZE)
+        return false;
+
+    message.clear();
+
+    char RxBuffer[4096];
+
+    // Continue receiving until the message is complete
+    while (message.size() < messageLength)
+    {
+        size_t remaining = messageLength - message.size();
+
+        ssize_t bytes = recv(ConnectionSocket,
+                             RxBuffer,
+                             min(sizeof(RxBuffer), remaining),
+                             0);
+
+        if (bytes < 0 && errno == EINTR)
+            continue;
+
+        if (bytes <= 0)
+            return false;
+
+        message.append(RxBuffer, bytes);
+    }
+
+    return true;
+}
+
 int main() {
 	int ServerSocket;
 	ServerSocket = socket(AF_INET, SOCK_STREAM, IPPROTO_TCP);
@@ -46,21 +121,13 @@ int main() {
 
         cout << "Client connected" << endl;
 
-        char RxBuffer[256] = {};
 
-        ssize_t bytes = recv(ConnectionSocket, RxBuffer,
-                             sizeof(RxBuffer) - 1, 0);
+        string message;
 
-        if (bytes < 0) {
-            cout << "Error: recv failed" << endl;
-        }
-        else if (bytes == 0) {
-            cout << "Client closed connection" << endl;
-        }
-        else {
-            RxBuffer[bytes] = '\0';
-
-            cout << "Received: " << RxBuffer << endl;
+        if (receiveMessage(ConnectionSocket, message))
+        {
+            cout << "Received complete message: "
+                 << message << endl;
 
             string response =
                 R"({"status":"OK","message":"Post received"})";
@@ -68,6 +135,18 @@ int main() {
             send(ConnectionSocket, response.c_str(),
                  response.size(), MSG_NOSIGNAL);
         }
+        else
+        {
+            cout << "Error: Invalid or incomplete message"
+                 << endl;
+
+            string response =
+                R"({"status":"ERROR","message":"Invalid request"})";
+
+            send(ConnectionSocket, response.c_str(),
+                 response.size(), MSG_NOSIGNAL);
+        }
+  
 
         close(ConnectionSocket);
 
