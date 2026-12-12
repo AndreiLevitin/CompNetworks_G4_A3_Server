@@ -1,3 +1,4 @@
+#include <string>
 #include <iostream>
 #include <cstring>
 #include <unistd.h>
@@ -28,24 +29,51 @@ int main() {
 		return 1;
 	}
 	
-	int ConnectionSocket;
-	ConnectionSocket = accept(ServerSocket, NULL, NULL);
-	if(ConnectionSocket == -1) {
-		close(ServerSocket);
-		cout << "Error: accept failed" << endl;
-		return 1;
-	}
-	char RxBuffer[256] = {};
-	ssize_t bytes = recv(ConnectionSocket, RxBuffer, sizeof(RxBuffer) - 1, 0);
-	if(bytes == -1) {
-		cout << "Error: recv failed" << endl;
-	} else {
-		RxBuffer[bytes] = '\0';
-		cout << "Received: " << RxBuffer << endl;
-		string response = R"({"status":"OK","message":"Post received"})";
-		send(ConnectionSocket, response.c_str(), response.size(), 0);
-	}
-	close(ConnectionSocket);
-	close(ServerSocket);
-	return 0;
+
+
+    cout << "Server started on port 27000" << endl;
+
+    while (true) {
+        cout << "Waiting for client..." << endl;
+
+        int ConnectionSocket;
+        ConnectionSocket = accept(ServerSocket, NULL, NULL);
+
+        if (ConnectionSocket == -1) {
+            cout << "Error: accept failed" << endl;
+            break;
+        }
+
+        cout << "Client connected" << endl;
+
+        char RxBuffer[256] = {};
+
+        ssize_t bytes = recv(ConnectionSocket, RxBuffer,
+                             sizeof(RxBuffer) - 1, 0);
+
+        if (bytes < 0) {
+            cout << "Error: recv failed" << endl;
+        }
+        else if (bytes == 0) {
+            cout << "Client closed connection" << endl;
+        }
+        else {
+            RxBuffer[bytes] = '\0';
+
+            cout << "Received: " << RxBuffer << endl;
+
+            string response =
+                R"({"status":"OK","message":"Post received"})";
+
+            send(ConnectionSocket, response.c_str(),
+                 response.size(), MSG_NOSIGNAL);
+        }
+
+        close(ConnectionSocket);
+
+        cout << "Client disconnected" << endl;
+    }
+
+    close(ServerSocket);
+    return 0;
 }
