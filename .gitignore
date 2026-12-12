@@ -1,0 +1,22 @@
+# Compiled files
+*.o
+*.out
+*.exe
+*.a
+*.so
+
+# Build directories
+build/
+bin/
+
+# VS Code local settings
+.vscode/
+
+# Temporary files
+*~
+*.swp
+*.swo
+
+# OS files
+.DS_Store
+Thumbs.db
