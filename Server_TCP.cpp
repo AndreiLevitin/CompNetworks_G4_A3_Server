@@ -186,9 +186,10 @@ if (setsockopt(ConnectionSocket, SOL_SOCKET,
                  << message << endl;
 
 string response = handler.handle(message);
-            send(ConnectionSocket, response.c_str(),
-                 response.size(), MSG_NOSIGNAL);
-        }
+if (!sendMessage(ConnectionSocket, response))
+{
+    cout << "Error: Failed to send response" << endl;
+}        }
         else
         {
             cout << "Error: Invalid or incomplete message"
@@ -197,8 +198,10 @@ string response = handler.handle(message);
             string response =
                 R"({"status":"ERROR","message":"Invalid request"})";
 
-            send(ConnectionSocket, response.c_str(),
-                 response.size(), MSG_NOSIGNAL);
+if (!sendMessage(ConnectionSocket, response))
+{
+    cout << "Error: Failed to send response" << endl;
+}
         }
   
 
