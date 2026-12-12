@@ -7,6 +7,7 @@
 #include <string>
 #include <algorithm>
 #include <cerrno>
+#include "RequestHandler.h"
 
 using namespace std;
 
@@ -143,6 +144,8 @@ int main() {
 
 
     cout << "Server started on port 27000" << endl;
+Discussion discussion(vector<Post>{});
+RequestHandler handler(discussion);
 
     while (true) {
         cout << "Waiting for client..." << endl;
@@ -165,9 +168,7 @@ int main() {
             cout << "Received complete message: "
                  << message << endl;
 
-            string response =
-                R"({"status":"OK","message":"Post received"})";
-
+string response = handler.handle(message);
             send(ConnectionSocket, response.c_str(),
                  response.size(), MSG_NOSIGNAL);
         }
