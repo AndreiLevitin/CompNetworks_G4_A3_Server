@@ -1,3 +1,4 @@
+#include <sys/time.h>
 #include <string>
 #include <iostream>
 #include <cstring>
@@ -160,6 +161,22 @@ RequestHandler handler(discussion);
 
         cout << "Client connected" << endl;
 
+
+// Set a 15-second socket timeout
+timeval timeout;
+timeout.tv_sec = 15;
+timeout.tv_usec = 0;
+
+// Set receiving and sending timeouts
+if (setsockopt(ConnectionSocket, SOL_SOCKET,
+               SO_RCVTIMEO, &timeout, sizeof(timeout)) == -1 ||
+    setsockopt(ConnectionSocket, SOL_SOCKET,
+               SO_SNDTIMEO, &timeout, sizeof(timeout)) == -1)
+{
+    cerr << "Error: Failed to configure timeout" << endl;
+    close(ConnectionSocket);
+    continue;
+}
 
         string message;
 
