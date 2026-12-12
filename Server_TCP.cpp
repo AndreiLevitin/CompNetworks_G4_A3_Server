@@ -81,6 +81,42 @@ bool receiveMessage(int ConnectionSocket, string& message)
     return true;
 }
 
+
+bool sendMessage(int ConnectionSocket, const string& message)
+{
+    // Validate message size
+    if (message.empty() || message.size() > MAX_MESSAGE_SIZE)
+        return false;
+
+    // Add the length prefix
+    string framedMessage =
+        to_string(message.size()) + ":" + message;
+
+    size_t totalSent = 0;
+
+    // Continue sending until the entire message is sent
+    while (totalSent < framedMessage.size())
+    {
+        ssize_t bytes = send(
+            ConnectionSocket,
+            framedMessage.c_str() + totalSent,
+            framedMessage.size() - totalSent,
+            MSG_NOSIGNAL
+        );
+
+        if (bytes < 0 && errno == EINTR)
+            continue;
+
+        if (bytes <= 0)
+            return false;
+
+        totalSent += bytes;
+    }
+
+    return true;
+}
+
+
 int main() {
 	int ServerSocket;
 	ServerSocket = socket(AF_INET, SOCK_STREAM, IPPROTO_TCP);
