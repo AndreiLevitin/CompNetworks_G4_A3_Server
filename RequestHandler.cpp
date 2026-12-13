@@ -1,28 +1,71 @@
+
 #include "RequestHandler.h"
 
-RequestHandler::RequestHandler(Discussion& discussion) : discussion(discussion) {};
-string RequestHandler::handle(const string& message) 
+RequestHandler::RequestHandler(Discussion& discussion)
+    : discussion(discussion) {};
+
+string RequestHandler::handle(const string& message)
 {
     using json = nlohmann::json;
-    try {
+
+    try
+    {
         json request = json::parse(message);
         string command = request.at("command");
-        if(command == "POST") {
-            json data = request.at("posts").at(0);
 
-            string title = data.value("title", "");
-            string description = data.value("description", "");
-            string author = data.value("author", "");
+        if (command == "POST")
+        {
+            if (!request.contains("posts") ||
+                !request["posts"].is_array() ||
+                request["posts"].empty())
+            {
+                return R"({"status":"ERROR","message":"Invalid request"})";
+            }
 
-            Post post = discussion.addPost(title, description, author);
+            json posts = request["posts"];
 
-            cout << "Created post ID: " << post.getId() << '\n';
-            cout << "Topic: " << post.getTopic() << '\n';
-            cout << "Body: " << post.getBody() << '\n';
-            cout << "Author: " << post.getAuthor() << '\n';
+            // Validate all posts before adding any
+            for (const auto& data : posts)
+            {
+                if (!data.is_object())
+                {
+                    return R"({"status":"ERROR","message":"Invalid request"})";
+                }
 
-            return R"({"status":"OK","message":"Post created"})";
+                if (!data.contains("description") ||
+                    !data["description"].is_string())
+                {
+                    return R"({"status":"ERROR","message":"Invalid request"})";
+                }
 
+                if (data.contains("topic") &&
+                    !data["topic"].is_string())
+                {
+                    return R"({"status":"ERROR","message":"Invalid request"})";
+                }
+
+                if (data.contains("author") &&
+                    !data["author"].is_string())
+                {
+                    return R"({"status":"ERROR","message":"Invalid request"})";
+                }
+            }
+
+            for (const auto& data : posts)
+            {
+                string topic = data.value("topic", "");
+                string description = data.at("description").get<string>();
+                string author = data.value("author", "");
+
+                discussion.addPost(topic, description, author);
+            }
+
+            json response = {
+                {"status", "OK"},
+                {"created", posts.size()}
+            };
+
+            return response.dump();
         }
 
         if (command == "GET_ALL")
@@ -50,7 +93,8 @@ string RequestHandler::handle(const string& message)
 
         return R"({"status":"ERROR","message":"Unknown command"})";
     }
-    catch (const exception& e) {
+    catch (const exception& e)
+    {
         cerr << "Request error: " << e.what() << '\n';
         return R"({"status":"ERROR","message":"Invalid request"})";
     }

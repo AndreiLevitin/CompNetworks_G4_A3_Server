@@ -8,8 +8,7 @@ using namespace std;
 class Discussion {
 private:
     vector<Post> posts;
-    int nextId = 1;
-
+long long nextId = 1;
 public:
     Discussion(vector<Post> posts);
 
