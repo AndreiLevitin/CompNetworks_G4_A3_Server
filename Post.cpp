@@ -1,5 +1,5 @@
 #include "Post.h"
-
+#include <ctime>
 Post::Post(int id, string topic, string body, string author, string dateCreated) 
 {
     this->id = id;
@@ -8,14 +8,27 @@ Post::Post(int id, string topic, string body, string author, string dateCreated)
     this->author = author;
     this->dateCreated = dateCreated;
 }
-Post::Post(string topic, string body, string author) 
+
+
+Post::Post(string topic, string body, string author)
 {
     this->id = 0;
     this->topic = topic;
     this->body = body;
     this->author = author;
-    this->dateCreated = "undefined";
+
+    time_t now = time(nullptr);
+    tm* utcTime = gmtime(&now);
+
+    char buffer[30];
+
+    strftime(buffer, sizeof(buffer),
+             "%Y-%m-%dT%H:%M:%SZ", utcTime);
+
+    this->dateCreated = buffer;
 }
+
+
 
 void Post::setId(int id) 
 {
