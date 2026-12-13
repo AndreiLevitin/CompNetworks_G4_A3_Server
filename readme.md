@@ -32,3 +32,29 @@ g++ tests/test_client_connection.cpp ClientConnection.cpp -o test_network
 ```
 
 Each test shows `PASS` or `FAIL` with an error message if available. All tests run even if one fails.
+
+## Request Processing Unit Tests
+
+Tests are located in `tests/test_request_handler.cpp`.
+
+**Compile:**
+
+```bash
+g++ -std=c++17 -Wall -Wextra -I. \
+tests/test_request_handler.cpp \
+RequestHandler.cpp Discussion.cpp Post.cpp \
+-o test_processing
+```
+
+**Run:**
+
+```bash
+./test_processing
+```
+
+The tests cover single and multiple posts, GET_ALL,
+optional fields, invalid requests, invalid collections,
+timestamp formatting, ID restoration and multiline descriptions.
+
+Each test displays PASS or FAIL, followed by a summary
+of the total tests passed.
