@@ -11,7 +11,9 @@ Post Discussion::addPost(const string& title,
                          const string& author)
 {
     Post post(title, body, author);
+post.setId(nextId);
     posts.push_back(post);
+    nextId++;
     return post;
 }
 

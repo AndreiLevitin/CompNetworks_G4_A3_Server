@@ -10,7 +10,7 @@ Post::Post(int id, string topic, string body, string author, string dateCreated)
 }
 Post::Post(string topic, string body, string author) 
 {
-    this->id++;
+    this->id = 0;
     this->topic = topic;
     this->body = body;
     this->author = author;
