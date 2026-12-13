@@ -197,6 +197,109 @@ void testMultilineDescription()
     check(post.getBody() == "First line\nSecond line");
 }
 
+
+
+void testFilterByAuthor()
+{
+    Discussion discussion(vector<Post>{});
+    RequestHandler handler(discussion);
+
+    discussion.addPost("Networking", "First post", "Alice");
+    discussion.addPost("Programming", "Second post", "Andrei");
+    discussion.addPost("Programming", "Third post", "Alice");
+
+    json response = json::parse(handler.handle(
+        R"({"command":"GET_FILTERED","field":"author","value":"Alice"})"));
+
+    check(response["status"] == "OK");
+    check(response["posts"].size() == 2);
+
+    for (const auto& post : response["posts"])
+    {
+        check(post["author"] == "Alice");
+    }
+
+    check(discussion.getAllPosts().size() == 3);
+}
+
+void testFilterByTopic()
+{
+    Discussion discussion(vector<Post>{});
+    RequestHandler handler(discussion);
+
+    discussion.addPost("Networking", "First post", "Alice");
+    discussion.addPost("Programming", "Second post", "Andrei");
+    discussion.addPost("Networking", "Third post", "");
+
+    json response = json::parse(handler.handle(
+        R"({"command":"GET_FILTERED","field":"topic","value":"Networking"})"));
+
+    check(response["status"] == "OK");
+    check(response["posts"].size() == 2);
+
+    for (const auto& post : response["posts"])
+    {
+        check(post["topic"] == "Networking");
+    }
+
+    check(discussion.getAllPosts().size() == 3);
+}
+
+void testFilterNoMatches()
+{
+    Discussion discussion(vector<Post>{});
+    RequestHandler handler(discussion);
+
+    discussion.addPost("Networking", "First post", "Alice");
+
+    json response = json::parse(handler.handle(
+        R"({"command":"GET_FILTERED","field":"author","value":"Unknown"})"));
+
+    check(response["status"] == "OK");
+    check(response["posts"].is_array());
+    check(response["posts"].empty());
+}
+
+
+
+void testInvalidFilters()
+{
+    Discussion discussion(vector<Post>{});
+    RequestHandler handler(discussion);
+
+    vector<string> requests = {
+        R"({"command":"GET_FILTERED","field":"date","value":"2026"})",
+        R"({"command":"GET_FILTERED","field":"author"})",
+        R"({"command":"GET_FILTERED","value":"Alice"})",
+        R"({"command":"GET_FILTERED","field":"author","value":123})",
+        R"({"command":"GET_FILTERED","field":123,"value":"Alice"})"
+    };
+
+    for (const string& request : requests)
+    {
+        json response = json::parse(handler.handle(request));
+
+        check(response["status"] == "ERROR");
+    }
+}
+
+void testCaseSensitiveFilter()
+{
+    Discussion discussion(vector<Post>{});
+    RequestHandler handler(discussion);
+
+    discussion.addPost("Networking", "First post", "Alice");
+
+    json response = json::parse(handler.handle(
+        R"({"command":"GET_FILTERED","field":"author","value":"alice"})"));
+
+    check(response["status"] == "OK");
+    check(response["posts"].is_array());
+    check(response["posts"].empty());
+}
+
+
+
 int main()
 {
     runTest("Empty discussion", testEmptyDiscussion);
@@ -208,6 +311,12 @@ int main()
     runTest("Timestamp format", testTimestamp);
     runTest("Restore post ID", testRestoreId);
     runTest("Multiline description", testMultilineDescription);
+runTest("Filter by author", testFilterByAuthor);
+runTest("Filter by topic", testFilterByTopic);
+runTest("Filter with no matches", testFilterNoMatches);
+runTest("Invalid filters", testInvalidFilters);
+runTest("Case-sensitive filtering", testCaseSensitiveFilter);
+
 
     cout << "\nTests passed: " << passed
          << "/" << passed + failed << endl;

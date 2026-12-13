@@ -58,3 +58,27 @@ timestamp formatting, ID restoration and multiline descriptions.
 
 Each test displays PASS or FAIL, followed by a summary
 of the total tests passed.
+
+
+
+## Advanced Feature - ADV2
+
+The server supports filtering discussion posts by author
+or topic using the GET_FILTERED command.
+
+Example request:
+
+{"command":"GET_FILTERED","field":"author","value":"Alice"}
+
+Filtering uses exact, case-sensitive matching.
+All matching posts are returned in one logical response.
+If no posts match, an empty posts array is returned.
+
+Five additional unit tests cover:
+- Filtering by author
+- Filtering by topic
+- No matching posts
+- Invalid filter requests
+- Case-sensitive matching
+
+The request processing test suite now contains 14 tests.
