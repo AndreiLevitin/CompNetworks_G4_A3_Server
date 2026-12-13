@@ -91,6 +91,52 @@ string RequestHandler::handle(const string& message)
             return response.dump();
         }
 
+
+        if (command == "GET_FILTERED")
+        {
+            if (!request.contains("field") ||
+                !request["field"].is_string() ||
+                !request.contains("value") ||
+                !request["value"].is_string())
+            {
+                return R"({"status":"ERROR","message":"Invalid request"})";
+            }
+
+            string field = request["field"].get<string>();
+            string value = request["value"].get<string>();
+
+            if (field != "author" && field != "topic")
+            {
+                return R"({"status":"ERROR","message":"Invalid filter field"})";
+            }
+
+            json postsArray = json::array();
+
+            // Find posts matching the requested author or topic
+            for (Post post : discussion.getAllPosts())
+            {
+                if ((field == "author" && post.getAuthor() == value) ||
+                    (field == "topic" && post.getTopic() == value))
+                {
+                    postsArray.push_back({
+                        {"id", post.getId()},
+                        {"topic", post.getTopic()},
+                        {"description", post.getBody()},
+                        {"author", post.getAuthor()},
+                        {"date", post.getDateCreated()}
+                    });
+                }
+            }
+
+            json response = {
+                {"status", "OK"},
+                {"posts", postsArray}
+            };
+
+            return response.dump();
+        }
+
+
         return R"({"status":"ERROR","message":"Unknown command"})";
     }
     catch (const exception& e)
