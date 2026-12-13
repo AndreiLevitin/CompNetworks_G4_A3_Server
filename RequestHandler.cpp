@@ -7,23 +7,32 @@ string RequestHandler::handle(const string& message)
     try {
         json request = json::parse(message);
         string command = request.at("command");
-        if(command == "POST") {
-            json data = request.at("posts").at(0);
 
-            string title = data.value("title", "");
-            string description = data.value("description", "");
-            string author = data.value("author", "");
 
-            Post post = discussion.addPost(title, description, author);
+if (command == "POST")
+{
+    json posts = request.at("posts");
 
-            cout << "Created post ID: " << post.getId() << '\n';
-            cout << "Topic: " << post.getTopic() << '\n';
-            cout << "Body: " << post.getBody() << '\n';
-            cout << "Author: " << post.getAuthor() << '\n';
+    if (!posts.is_array() || posts.size() != 1)
+    {
+        return R"({"status":"ERROR","message":"Invalid request"})";
+    }
 
-            return R"({"status":"OK","message":"Post created"})";
+    json data = posts.at(0);
 
-        }
+    string topic = data.value("topic", "");
+    string description = data.at("description").get<string>();
+    string author = data.value("author", "");
+
+    discussion.addPost(topic, description, author);
+
+    json response = {
+        {"status", "OK"},
+        {"created", 1}
+    };
+
+    return response.dump();
+}
 
         if (command == "GET_ALL")
         {
