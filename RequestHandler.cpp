@@ -22,7 +22,32 @@ string RequestHandler::handle(const string& message)
             cout << "Author: " << post.getAuthor() << '\n';
 
             return R"({"status":"OK","message":"Post created"})";
+
         }
+
+        if (command == "GET_ALL")
+        {
+            json postsArray = json::array();
+
+            for (Post post : discussion.getAllPosts())
+            {
+                postsArray.push_back({
+                    {"id", post.getId()},
+                    {"topic", post.getTopic()},
+                    {"description", post.getBody()},
+                    {"author", post.getAuthor()},
+                    {"date", post.getDateCreated()}
+                });
+            }
+
+            json response = {
+                {"status", "OK"},
+                {"posts", postsArray}
+            };
+
+            return response.dump();
+        }
+
         return R"({"status":"ERROR","message":"Unknown command"})";
     }
     catch (const exception& e) {
