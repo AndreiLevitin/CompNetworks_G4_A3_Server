@@ -9,16 +9,40 @@ string RequestHandler::handle(const string& message)
         string command = request.at("command");
 
 
+
 if (command == "POST")
 {
-    json posts = request.at("posts");
-
-    if (!posts.is_array() || posts.size() != 1)
+    if (!request.contains("posts") ||
+        !request["posts"].is_array() ||
+        request["posts"].size() != 1)
     {
         return R"({"status":"ERROR","message":"Invalid request"})";
     }
 
-    json data = posts.at(0);
+    json data = request["posts"].at(0);
+
+    if (!data.is_object())
+    {
+        return R"({"status":"ERROR","message":"Invalid request"})";
+    }
+
+    if (!data.contains("description") ||
+        !data["description"].is_string())
+    {
+        return R"({"status":"ERROR","message":"Invalid request"})";
+    }
+
+    if (data.contains("topic") &&
+        !data["topic"].is_string())
+    {
+        return R"({"status":"ERROR","message":"Invalid request"})";
+    }
+
+    if (data.contains("author") &&
+        !data["author"].is_string())
+    {
+        return R"({"status":"ERROR","message":"Invalid request"})";
+    }
 
     string topic = data.value("topic", "");
     string description = data.at("description").get<string>();
@@ -34,28 +58,30 @@ if (command == "POST")
     return response.dump();
 }
 
-        if (command == "GET_ALL")
-        {
-            json postsArray = json::array();
 
-            for (Post post : discussion.getAllPosts())
-            {
-                postsArray.push_back({
-                    {"id", post.getId()},
-                    {"topic", post.getTopic()},
-                    {"description", post.getBody()},
-                    {"author", post.getAuthor()},
-                    {"date", post.getDateCreated()}
-                });
-            }
+if (command == "GET_ALL")
+{
+    json postsArray = json::array();
 
-            json response = {
-                {"status", "OK"},
-                {"posts", postsArray}
-            };
+    for (Post post : discussion.getAllPosts())
+    {
+        postsArray.push_back({
+            {"id", post.getId()},
+            {"topic", post.getTopic()},
+            {"description", post.getBody()},
+            {"author", post.getAuthor()},
+            {"date", post.getDateCreated()}
+        });
+    }
 
-            return response.dump();
-        }
+    json response = {
+        {"status", "OK"},
+        {"posts", postsArray}
+    };
+
+    return response.dump();
+}
+
 
         return R"({"status":"ERROR","message":"Unknown command"})";
     }
