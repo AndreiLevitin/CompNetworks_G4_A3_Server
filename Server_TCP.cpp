@@ -9,115 +9,9 @@
 #include <algorithm>
 #include <cerrno>
 #include "RequestHandler.h"
+#include "ClientConnection.h"
 
 using namespace std;
-
-const size_t MAX_MESSAGE_SIZE = 1024 * 1024;
-
-bool receiveMessage(int ConnectionSocket, string& message)
-{
-    string lengthPrefix;
-    char character;
-
-    // Receive the length prefix
-    while (true)
-    {
-        ssize_t bytes = recv(ConnectionSocket,
-                             &character, 1, 0);
-
-        if (bytes < 0 && errno == EINTR)
-            continue;
-
-        if (bytes <= 0)
-            return false;
-
-        // Colon marks the end of the length prefix
-        if (character == ':')
-            break;
-
-        // Only allow numbers in the length prefix
-        if (character < '0' || character > '9')
-            return false;
-
-        lengthPrefix += character;
-
-        // Prevent excessively long length prefixes
-        if (lengthPrefix.size() > 7)
-            return false;
-    }
-
-    if (lengthPrefix.empty())
-        return false;
-
-    // Convert the length from string to number
-    size_t messageLength = stoul(lengthPrefix);
-
-    // Validate the message size
-    if (messageLength == 0 ||
-        messageLength > MAX_MESSAGE_SIZE)
-        return false;
-
-    message.clear();
-
-    char RxBuffer[4096];
-
-    // Continue receiving until the message is complete
-    while (message.size() < messageLength)
-    {
-        size_t remaining = messageLength - message.size();
-
-        ssize_t bytes = recv(ConnectionSocket,
-                             RxBuffer,
-                             min(sizeof(RxBuffer), remaining),
-                             0);
-
-        if (bytes < 0 && errno == EINTR)
-            continue;
-
-        if (bytes <= 0)
-            return false;
-
-        message.append(RxBuffer, bytes);
-    }
-
-    return true;
-}
-
-
-bool sendMessage(int ConnectionSocket, const string& message)
-{
-    // Validate message size
-    if (message.empty() || message.size() > MAX_MESSAGE_SIZE)
-        return false;
-
-    // Add the length prefix
-    string framedMessage =
-        to_string(message.size()) + ":" + message;
-
-    size_t totalSent = 0;
-
-    // Continue sending until the entire message is sent
-    while (totalSent < framedMessage.size())
-    {
-        ssize_t bytes = send(
-            ConnectionSocket,
-            framedMessage.c_str() + totalSent,
-            framedMessage.size() - totalSent,
-            MSG_NOSIGNAL
-        );
-
-        if (bytes < 0 && errno == EINTR)
-            continue;
-
-        if (bytes <= 0)
-            return false;
-
-        totalSent += bytes;
-    }
-
-    return true;
-}
-
 
 int main() {
 	int ServerSocket;
@@ -178,15 +72,17 @@ if (setsockopt(ConnectionSocket, SOL_SOCKET,
     continue;
 }
 
-        string message;
+ClientConnection connection(ConnectionSocket);
 
-        if (receiveMessage(ConnectionSocket, message))
+string message;
+
+if (connection.receiveMessage(message))
         {
             cout << "Received complete message: "
                  << message << endl;
 
 string response = handler.handle(message);
-if (!sendMessage(ConnectionSocket, response))
+if (!connection.sendMessage(response))
 {
     cout << "Error: Failed to send response" << endl;
 }        }
@@ -198,7 +94,7 @@ if (!sendMessage(ConnectionSocket, response))
             string response =
                 R"({"status":"ERROR","message":"Invalid request"})";
 
-if (!sendMessage(ConnectionSocket, response))
+if (!connection.sendMessage(response))
 {
     cout << "Error: Failed to send response" << endl;
 }
@@ -210,6 +106,5 @@ if (!sendMessage(ConnectionSocket, response))
         cout << "Client disconnected" << endl;
     }
 
-    close(ServerSocket);
     return 0;
 }
