@@ -2,14 +2,33 @@
 #include <sys/socket.h>
 
 #include <iostream>
+#include <csignal>
 
 #include "RequestHandler.h"
 #include "ClientConnection.h"
 #include "TcpServer.h"
+#include "PostStorage.h"
+
+
+
+volatile sig_atomic_t serverRunning = 1;
+
+void stopServer(int)
+{
+    serverRunning = 0;
+}
 
 using namespace std;
 
 int main() {
+
+	// Handle Ctrl+C
+	struct sigaction action{};
+	action.sa_handler = stopServer;
+	sigemptyset(&action.sa_mask);
+	action.sa_flags = 0;
+
+	sigaction(SIGINT, &action, nullptr);
 
 	TcpServer server(27000);
 
@@ -19,10 +38,21 @@ int main() {
 
     cout << "Server started on port 27000" << endl;
 	
-	Discussion discussion(vector<Post>{});
+	PostStorage storage("posts.json");
+	vector<Post> posts;
+
+	// Load saved posts
+	if (!storage.loadPosts(posts)) {
+		cerr << "Failed to load posts" << endl;
+		return 1;
+	}
+
+	Discussion discussion(posts);
 	RequestHandler handler(discussion);
 
-    while (true) {
+	cout << "Loaded " << posts.size() << " posts" << endl;
+
+    while (serverRunning) {
         cout << "Waiting for client..." << endl;
 
         int clientSocket = server.acceptClient();
@@ -79,6 +109,14 @@ int main() {
 
         cout << "Client disconnected" << endl;
     }
+
+	// Save posts before shutdown
+	if (!storage.savePosts(discussion.getAllPosts())) {
+		cerr << "Failed to save posts" << endl;
+		return 1;
+	}
+
+	cout << "Posts saved successfully" << endl;
 
     return 0;
 }

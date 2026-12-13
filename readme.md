@@ -3,14 +3,19 @@
 2. Compile Server solution:
 ```bash
 g++ -std=c++17 -Wall -Wextra \
-    Server_TCP.cpp TcpServer.cpp ClientConnection.cpp \
-    Discussion.cpp RequestHandler.cpp Post.cpp \
+    main.cpp TcpServer.cpp ClientConnection.cpp \
+    PostStorage.cpp Discussion.cpp RequestHandler.cpp Post.cpp \
     -o server
 ```
 3. Run
 ```bash
 ./server
 ```
+
+# How to stop the Server in Ubuntu
+
+to stop the Server press ctr+c in the Terminal
+
 
 # Unit Tests
 

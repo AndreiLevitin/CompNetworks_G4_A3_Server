@@ -3,6 +3,7 @@
 #include <sys/socket.h>
 #include <netinet/in.h>
 #include <cstdio>
+#include <cerrno>
 
 // Constructor
 TcpServer::TcpServer(int port)
@@ -64,7 +65,7 @@ int TcpServer::acceptClient()
     // Wait for a client connection
     int clientSocket = accept(serverSocket, nullptr, nullptr);
 
-    if (clientSocket == -1) {
+    if (clientSocket == -1 && errno != EINTR) {
         perror("Accept failed");
     }
 
