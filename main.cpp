@@ -88,10 +88,17 @@ int main() {
 					<< message << endl;
 
 				string response = handler.handle(message);
+
+				// Replace oversized response with a short error message
+				if (response.size() > 1024 * 1024)
+				{
+					response = R"({"status":"ERROR","message":"Response exceeds 1 MB limit"})";
+				}
+
 				if (!connection.sendMessage(response))
 				{
 					cout << "Error: Failed to send response" << endl;
-				}        
+				}    
 			}
 			else
 			{

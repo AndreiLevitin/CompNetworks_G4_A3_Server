@@ -20,3 +20,9 @@ bin/
 # OS files
 .DS_Store
 Thumbs.db
+
+# Compiled executables
+/server
+/Server_TCP
+/test_network
+/test_processing

@@ -1,23 +1,30 @@
 [
     {
         "author": "Andrei",
-        "date": "undefined",
-        "description": "Hello from Client VM",
+        "date": "2026-12-14T00:00:15Z",
+        "description": "Hi everyone! Welcome to our discussion board. Feel free to introduce yourself.",
         "id": 1,
-        "topic": "First post"
+        "topic": "Welcome"
     },
     {
-        "author": "Andrei",
-        "date": "undefined",
-        "description": "Hello from Client VM",
-        "id": 1,
-        "topic": "First post"
+        "author": "Sebastian Pereira",
+        "date": "2026-12-14T00:00:27Z",
+        "description": "I love sailing!",
+        "id": 2,
+        "topic": "Hobbies?"
     },
     {
-        "author": "Andrei",
-        "date": "undefined",
-        "description": "Hello from Client VM",
-        "id": 1,
-        "topic": "First post"
+        "author": "Linus Torvalds",
+        "date": "2026-12-14T00:05:43Z",
+        "description": "What programming languages are you currently learning? I'm working with C++ and really enjoying networking.",
+        "id": 3,
+        "topic": "Programming"
+    },
+    {
+        "author": "Claude",
+        "date": "2026-12-14T00:06:58Z",
+        "description": "I love helping people build applications.",
+        "id": 4,
+        "topic": "Hobbies?"
     }
 ]
